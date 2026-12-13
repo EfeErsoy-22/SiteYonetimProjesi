@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Aidat ve Arıza Özeti</title>
+</head>
+<body>
+    <h1>Aidat ve Arıza Özeti</h1>
+
+    {% if hata == "ariza_bagli" %}
+        <p style="color: red;">Onarım kaydı bulunan arıza silinemez.</p>
+    {% elif hata == "odeme_gecersiz" %}
+        <p style="color: red;">Ödeme tutarı sıfırdan büyük ve kalan borçtan fazla olmamalıdır.</p>
+    {% elif hata == "durum_hatasi" %}
+        <p style="color: red;">Durum güncellenemedi. Tamamlamak için çalışan seçin; onarılmış talep tekrar açılamaz.</p>
+    {% endif %}
+
+    <p><a href="/">Daire listesine dön</a></p>
+
+    <h2>Aidat Özeti</h2>
+    {% if aidatlar %}
+    <table border="1">
+        <tr>
+            <th>Site</th><th>Blok</th><th>Daire</th><th>Borç ID</th>
+            <th>Dairenin toplam borcu</th><th>Bu borca ödenen</th><th>Kalan</th>
+            <th>Son ödeme tarihi</th><th>Ödeme ekle</th>
+        </tr>
+        {% for aidat in aidatlar %}
+        <tr>
+            <td>{{ aidat[7] }}</td>
+            <td>{{ aidat[1] }}</td>
+            <td>{{ aidat[2] }}</td>
+            <td>{{ aidat[0] }}</td>
+            <td>{{ aidat[3] }}</td>
+            <td>{{ aidat[4] }}</td>
+            <td>{{ aidat[5] }}</td>
+            <td>{{ aidat[6] }}</td>
+            <td>
+                {% if aidat[5] > 0 %}
+                <form method="post" action="/odeme_ekle/{{ aidat[0] }}">
+                    <input type="number" name="tutar" min="0.01" max="{{ aidat[5] }}" step="0.01" placeholder="Tutar" required>
+                    <select name="yontem" required>
+                        <option value="Banka">Banka</option>
+                        <option value="Nakit">Nakit</option>
+                        <option value="Kredi karti">Kredi kartı</option>
+                    </select>
+                    <button type="submit">Ödeme Ekle</button>
+                </form>
+                {% else %}
+                Ödendi
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Henüz aidat borcu yok.</p>
+    {% endif %}
+
+    <h2>Arıza Özeti</h2>
+    {% if arizalar %}
+    <table border="1">
+        <tr>
+            <th>Talep ID</th><th>Site</th><th>Blok</th><th>Daire</th>
+            <th>Talebi açan sakin</th><th>Kategori</th><th>Açıklama</th>
+            <th>Durum</th><th>Açılış tarihi</th><th>Açık arıza sayısı</th>
+            <th>Güncelle</th><th>Sil</th>
+        </tr>
+        {% for ariza in arizalar %}
+        <tr>
+            <td>{{ ariza[0] }}</td>
+            <td>{{ ariza[2] }}</td>
+            <td>{{ ariza[1] }}</td>
+            <td>{{ ariza[3] }}</td>
+            <td>{{ ariza[4] }} {{ ariza[5] }}<br><small>Tel: {{ ariza[12] }}</small></td>
+            <td>{{ ariza[6] }}</td>
+            <td>{{ ariza[7] }}</td>
+            <td>{{ ariza[8] }}</td>
+            <td>{{ ariza[9] }}</td>
+            <td>{{ ariza[10] }}</td>
+            <td>
+                <form method="post" action="/ariza_durum_guncelle/{{ ariza[0] }}">
+                    <select name="durum" required>
+                        <option value="Beklemede" {% if ariza[8] == "Beklemede" %}selected{% endif %}>Beklemede</option>
+                        <option value="Islemde" {% if ariza[8] == "Islemde" %}selected{% endif %}>İşlemde</option>
+                        <option value="Tamamlandi" {% if ariza[8] == "Tamamlandi" %}selected{% endif %}>Tamamlandı</option>
+                    </select>
+                    <select name="calisan_id">
+                        <option value="">Çalışan seç</option>
+                        {% for calisan in calisanlar %}
+                        <option value="{{ calisan[0] }}" {% if calisan[0] == ariza[11] %}selected{% endif %}>
+                            {{ calisan[1] }} {{ calisan[2] }} - {{ calisan[3] }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="onarim_aciklama" placeholder="Onarım notu">
+                    <button type="submit">Kaydet</button>
+                </form>
+            </td>
+            <td>
+                {% if ariza[8] != "Tamamlandi" %}
+                <form method="post" action="/ariza_sil/{{ ariza[0] }}">
+                    <button type="submit">Sil</button>
+                </form>
+                {% else %}
+                Tamamlandı
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Henüz arıza talebi yok.</p>
+    {% endif %}
+</body>
+</html>
+
+

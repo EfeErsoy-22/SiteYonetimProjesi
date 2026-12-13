@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Site Yönetim Sistemi</title>
+</head>
+<body>
+    <h1>Site Yönetim Sistemi</h1>
+
+    {% if hata == "kayit_hatasi" %}
+        <p style="color: red;">Kayıt eklenemedi. Bilgileri veya tekrar eden kayıtları kontrol edin.</p>
+    {% elif hata == "daire_bagli" %}
+        <p style="color: red;">Daire bağlı kayıtlara sahip olduğu için silinemedi.</p>
+    {% elif hata == "blok_bagli" %}
+        <p style="color: red;">Blokta daire olduğu için silinemedi.</p>
+    {% elif hata == "site_bagli" %}
+        <p style="color: red;">Siteye bağlı kayıtlar olduğu için silinemedi.</p>
+    {% elif hata == "sakin_hatasi" %}
+        <p style="color: red;">Sakin eklenemedi. Bu kişinin aktif daire kaydını kontrol edin.</p>
+    {% elif hata == "duyuru_hatasi" %}
+        <p style="color: red;">Duyuru yayımlanamadı. Siteyi ve çalışanı kontrol edin.</p>
+    {% endif %}
+
+    <h2>Site Ekle</h2>
+    <form method="post" action="/site_ekle">
+        <label>Site adı: <input type="text" name="site_adi" required></label>
+        <label>Adres: <input type="text" name="adres" required></label>
+        <button type="submit">Site Ekle</button>
+    </form>
+
+    <h2>Blok Ekle</h2>
+    <form method="post" action="/blok_ekle">
+        <label>Site:
+            <select name="site_id" required>
+                {% for site in siteler %}
+                <option value="{{ site[0] }}">{{ site[1] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Blok adı: <input type="text" name="blok_adi" maxlength="30" required></label>
+        <button type="submit">Blok Ekle</button>
+    </form>
+
+    <details>
+        <summary>Site ve blokları yönet</summary>
+        <h3>Site listesi</h3>
+        <ul>
+            {% for site in siteler %}
+            <li>
+                {{ site[1] }} - {{ site[2] }}
+                <form method="post" action="/site_sil/{{ site[0] }}" style="display: inline;">
+                    <button type="submit">Siteyi Sil</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <h3>Blok listesi</h3>
+        <ul>
+            {% for blok in bloklar %}
+            <li>
+                {{ blok[2] }} - {{ blok[1] }}
+                <form method="post" action="/blok_sil/{{ blok[0] }}" style="display: inline;">
+                    <button type="submit">Bloğu Sil</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </details>
+
+    <details>
+        <summary>Çalışanları yönet</summary>
+        <h3>Çalışan Ekle</h3>
+        <form method="post" action="/calisan_ekle">
+            <label>Ad: <input type="text" name="kisi_adi" required></label>
+            <label>Soyad: <input type="text" name="soyadi" required></label>
+            <label>Telefon: <input type="text" name="telefon" maxlength="25"></label>
+        <label>Başlangıç tarihi: <input type="date" name="baslangic_tarihi" required></label>
+        <label>Bitiş tarihi (varsa): <input type="date" name="bitis_tarihi"></label>
+            <label>Görev: <input type="text" name="gorev" required></label>
+            <button type="submit">Çalışan Ekle</button>
+        </form>
+
+        <h3>Çalışan listesi</h3>
+        <ul>
+            {% for calisan in calisanlar %}
+            <li>{{ calisan[1] }} {{ calisan[2] }} - {{ calisan[3] }}</li>
+            {% endfor %}
+        </ul>
+    </details>
+
+    <h2>Duyuru Yayımla</h2>
+    <form method="post" action="/duyuru_ekle">
+        <label>Site:
+            <select name="site_id" required>
+                {% for site in siteler %}
+                <option value="{{ site[0] }}">{{ site[1] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Yayımlayan çalışan:
+            <select name="calisan_id" required>
+                {% for calisan in calisanlar %}
+                <option value="{{ calisan[0] }}">{{ calisan[1] }} {{ calisan[2] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Başlık: <input type="text" name="baslik" maxlength="150" required></label>
+        <label>Duyuru: <textarea name="icerik" required></textarea></label>
+        <button type="submit">Duyuru Yayımla</button>
+    </form>
+
+    <h2>Yayımlanan Duyurular</h2>
+    {% if duyurular %}
+    <ul>
+        {% for duyuru in duyurular %}
+        <li>
+            <strong>{{ duyuru[3] }} - {{ duyuru[0] }}</strong>
+            <p>{{ duyuru[1] }}</p>
+            <small>{{ duyuru[2] }} | {{ duyuru[4] }} {{ duyuru[5] }}</small>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Henüz duyuru yok.</p>
+    {% endif %}
+    <p><a href="/ozet">Aidat ve arıza özeti</a></p>
+    <p><a href="/kayitlar">Aidat veya arıza kaydı ekle</a></p>
+
+    <h2>Daire Ara</h2>
+    <form method="get" action="/">
+        <label>Daire numarası: <input type="text" name="arama" value="{{ arama }}"></label>
+        <button type="submit">Ara</button>
+        <a href="/">Tüm daireleri göster</a>
+    </form>
+
+    <h2>Daire Ekle</h2>
+    <form method="post" action="/">
+        <label>Blok:
+            <select name="blok_id" required>
+                {% for blok in bloklar %}
+                <option value="{{ blok[0] }}">{{ blok[2] }} - {{ blok[1] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Daire numarası: <input type="number" name="daire_no" min="1" required></label>
+        <label>Kat: <input type="number" name="kat" required></label>
+        <button type="submit">Daire Ekle</button>
+    </form>
+
+    <h2>Daireye Sakin Ekle</h2>
+    <form method="post" action="/sakin_ekle">
+        <label>Daire:
+            <select name="daire_id" required>
+                {% for daire in daireler %}
+                <option value="{{ daire[4] }}">{{ daire[0] }} - {{ daire[1] }} - Daire {{ daire[2] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Ad: <input type="text" name="kisi_adi" required></label>
+        <label>Soyad: <input type="text" name="soyadi" required></label>
+        <label>Telefon: <input type="text" name="telefon" maxlength="25"></label>
+        <label>Başlangıç tarihi: <input type="date" name="baslangic_tarihi" required></label>
+        <label>Bitiş tarihi (varsa): <input type="date" name="bitis_tarihi"></label>
+        <button type="submit">Sakin Ekle</button>
+    </form>
+
+    <h2>Sakinlerin Daire Geçmişi</h2>
+    {% if konaklamalar %}
+    <table border="1">
+        <tr><th>Site</th><th>Blok</th><th>Daire</th><th>Sakin</th><th>Telefon</th><th>Başlangıç</th><th>Bitiş</th><th>Çıkış kaydı</th></tr>
+        {% for kayit in konaklamalar %}
+        <tr>
+            <td>{{ kayit[4] }}</td><td>{{ kayit[5] }}</td><td>{{ kayit[6] }}</td>
+            <td>{{ kayit[1] }} {{ kayit[2] }}</td><td>{{ kayit[3] }}</td>
+            <td>{{ kayit[7] }}</td><td>{{ kayit[8] or "Devam ediyor" }}</td>
+            <td>
+                {% if not kayit[8] %}
+                <form method="post" action="/sakin_cikis">
+                    <input type="hidden" name="sakin_id" value="{{ kayit[0] }}">
+                    <input type="hidden" name="daire_id" value="{{ kayit[9] }}">
+                    <input type="date" name="bitis_tarihi" required>
+                    <button type="submit">Çıkışı Kaydet</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Henüz sakin-daire ilişkisi yok.</p>
+    {% endif %}
+    <h2>Daire Listesi</h2>
+    {% if daireler %}
+    <table border="1">
+        <tr>
+            <th>Site</th><th>Blok</th><th>Daire</th><th>Kat</th>
+            <th>Sakinler</th><th>Güncelle</th><th>Sil</th>
+        </tr>
+        {% for daire in daireler %}
+        <tr>
+            <td>{{ daire[0] }}</td>
+            <td>{{ daire[1] }}</td>
+            <td>{{ daire[2] }}</td>
+            <td>{{ daire[3] }}</td>
+            <td>{{ daire[6] }}</td>
+            <td>
+                <form method="post" action="/daire_guncelle">
+                    <input type="hidden" name="daire_id" value="{{ daire[4] }}">
+                    <select name="blok_id" required>
+                        {% for blok in bloklar %}
+                        <option value="{{ blok[0] }}" {% if blok[0] == daire[5] %}selected{% endif %}>
+                            {{ blok[2] }} - {{ blok[1] }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" name="daire_no" value="{{ daire[2] }}" min="1" required>
+                    <input type="number" name="kat" value="{{ daire[3] }}" required>
+                    <button type="submit">Kaydet</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" action="/daire_sil/{{ daire[4] }}">
+                    <button type="submit">Sil</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Henüz daire yok.</p>
+    {% endif %}
+</body>
+</html>
+
+
+
+
+
+
+
